@@ -1,0 +1,15 @@
+{
+  "name": "校園影展數位門票《夜行列車》",
+  "description": "《夜行列車》放映場 2027/03/22 19:00，自由入座，限一人入場。課堂測試用途。",
+  "image": "ipfs://bafkreifxq4vbzfo7odsyhmooczrcskd3fbuc7nq7r4lv64utblob7psglm",
+  "attributes": [
+    {
+      "trait_type": "Screening",
+      "value": "夜行列車 2027/03/22 19:00"
+    },
+    {
+      "trait_type": "Seat",
+      "value": "自由入座"
+    }
+  ]
+}

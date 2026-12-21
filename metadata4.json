@@ -1,0 +1,15 @@
+{
+  "name": "校園影展數位門票《紙飛機》",
+  "description": "《紙飛機》放映場 2027/03/22 14:00，自由入座，限一人入場。課堂測試用途。",
+  "image": "ipfs://bafkreic3hlygv74iqnjk6f54hwsxopbjd7uxmfpvej6t454va5no4oq5vq",
+  "attributes": [
+    {
+      "trait_type": "Screening",
+      "value": "紙飛機 2027/03/22 14:00"
+    },
+    {
+      "trait_type": "Seat",
+      "value": "自由入座"
+    }
+  ]
+}

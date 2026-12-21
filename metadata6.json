@@ -1,0 +1,15 @@
+{
+  "name": "校園影展數位門票《幕後花絮》會員限定",
+  "description": "《幕後花絮》放映場 2027/03/23 19:00，會員限定，自由入座，限一人入場。課堂測試用途。",
+  "image": "ipfs://bafkreian6yqzpbjhrndnkiuqvxaep4o4dj3mszpkadvybyc3rn4xxxlu5q",
+  "attributes": [
+    {
+      "trait_type": "Screening",
+      "value": "幕後花絮 2027/03/23 19:00"
+    },
+    {
+      "trait_type": "Access",
+      "value": "會員限定"
+    }
+  ]
+}

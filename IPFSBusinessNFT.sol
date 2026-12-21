@@ -14,7 +14,7 @@ import {Ownable} from
 
 contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
     uint256 private _nextTokenId = 1;
-    uint256 public constant MAX_SUPPLY = 300;
+    uint256 public constant MAX_SUPPLY = 400;
 
     /// 一個票種代表一場放映
     struct TicketType {
@@ -24,9 +24,20 @@ contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
         string uri;
     }
     mapping(uint256 => TicketType) public ticketTypes;
-    uint256 public constant TYPE_COUNT = 3;
+    uint256 public constant TYPE_COUNT = 6;
+    uint256 public constant MEMBER_ONLY_TYPE = 6;
 
-    /// 會員機制：免費加入（只付 Gas），購票打 8 折
+    /// 早鳥、一次多張、取消場次
+    uint256 public constant MEMBERSHIP_FEE = 0.003 ether;
+    uint256 public constant EARLY_PERCENT = 90;
+    uint256 public constant EARLY_BIRD_END = 1803830399; // 2027/02/28 23:59:59
+    uint256 public constant MAX_PER_TX = 10;
+    mapping(uint256 => bool) public cancelled;
+    mapping(uint256 => uint256) public revenueOf;
+    uint256 public reserved;
+    event ScreeningCancelled(uint256 indexed typeId);
+
+    /// 會員機制：繳會費加入，購票打 8 折
     uint256 public constant MEMBER_PERCENT = 80;
     mapping(address => bool) public isMember;
     uint256 public memberCount;
@@ -55,6 +66,12 @@ contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
             "ipfs://bafkreibm4tacrbj3p4fvhb7p26jgedkry4vfydglbfjqmxgdwpubvnknzi");
         ticketTypes[3] = TicketType(0.002 ether, 50, 0,
             "ipfs://bafkreiafoywgdajvvo4x6cnm3i2spazki34uungigzpgzrcuk7ormdiply");
+        ticketTypes[4] = TicketType(0.0012 ether, 60, 0,
+            "ipfs://bafkreiacxrmogzcl3zhangtedyu7y2z63bhxa2dlgntn2jqgfmklvia7cm");
+        ticketTypes[5] = TicketType(0.0018 ether, 40, 0,
+            "ipfs://bafkreibqnum3hrigtgiakozyj2rjrz4mdmrvzf6kfxjjagehelfexsvmga");
+        ticketTypes[6] = TicketType(0.002 ether, 30, 0,
+            "ipfs://bafkreifktyzygcmk2zg27oqewb4pue76dpowfxaebrg4rfrwevplgu5bim");
     }
 
     function mintNFT(address recipient, string calldata metadataURI)
@@ -71,41 +88,62 @@ contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
         return tokenId;
     }
 
-    function join() external {
+    /// 付費加入會員
+    function join() external payable {
         require(!isMember[msg.sender], "Already a member");
+        require(msg.value == MEMBERSHIP_FEE, "Wrong membership fee");
         isMember[msg.sender] = true;
         memberCount++;
         emit MemberJoined(msg.sender);
     }
 
-    /// 依身分回傳應付金額：會員 8 折
+    /// 單張應付金額：早鳥 9 折，會員 8 折，可同時適用
     function priceFor(address buyer, uint256 typeId) public view returns (uint256) {
         uint256 price = ticketTypes[typeId].price;
-        return isMember[buyer] ? price * MEMBER_PERCENT / 100 : price;
+        if (block.timestamp <= EARLY_BIRD_END) price = price * EARLY_PERCENT / 100;
+        if (isMember[buyer]) price = price * MEMBER_PERCENT / 100;
+        return price;
     }
 
-    /// 觀眾選擇場次付款購票，每次一張
-    function buyTicket(uint256 typeId) external payable returns (uint256) {
+    /// 觀眾付款購票，一次最多 MAX_PER_TX 張
+    function buyTickets(uint256 typeId, uint256 quantity) external payable {
         require(typeId >= 1 && typeId <= TYPE_COUNT, "Unknown screening");
-        TicketType storage t = ticketTypes[typeId];
-        require(msg.value == priceFor(msg.sender, typeId), "Wrong ticket price");
-        require(t.sold < t.maxSupply, "Sold out");
+        require(quantity >= 1 && quantity <= MAX_PER_TX, "Bad quantity");
+        require(!cancelled[typeId], "Screening cancelled");
+        require(typeId != MEMBER_ONLY_TYPE || isMember[msg.sender], "Members only");
         require(block.timestamp < startTime(typeId), "Screening started");
+        uint256 unit = priceFor(msg.sender, typeId);
+        require(msg.value == unit * quantity, "Wrong ticket price");
+        TicketType storage t = ticketTypes[typeId];
+        require(t.sold + quantity <= t.maxSupply, "Sold out");
 
-        t.sold++;
-        uint256 tokenId = _nextTokenId++;
-        ticketOf[tokenId] = typeId;
-        paidPrice[tokenId] = msg.value;
-        _safeMint(msg.sender, tokenId);
-        _setTokenURI(tokenId, t.uri);
-        emit NFTMinted(msg.sender, tokenId, t.uri);
-        return tokenId;
+        t.sold += quantity;
+        for (uint256 i = 0; i < quantity; i++) {
+            uint256 tokenId = _nextTokenId++;
+            ticketOf[tokenId] = typeId;
+            paidPrice[tokenId] = unit;
+            revenueOf[typeId] += unit;
+            _safeMint(msg.sender, tokenId);
+            _setTokenURI(tokenId, t.uri);
+            emit NFTMinted(msg.sender, tokenId, t.uri);
+        }
+    }
+
+    /// 主辦方取消場次：停售，持票人可全額退款
+    function cancelScreening(uint256 typeId) external onlyOwner {
+        require(typeId >= 1 && typeId <= TYPE_COUNT, "Unknown screening");
+        require(!cancelled[typeId], "Already cancelled");
+        require(block.timestamp < startTime(TYPE_COUNT), "Too late");
+        cancelled[typeId] = true;
+        reserved += revenueOf[typeId];
+        emit ScreeningCancelled(typeId);
     }
 
     /// 主辦方在入口驗票：holder 是出示票券的人，必須是目前持有人，每張票只能入場一次
     function checkIn(uint256 tokenId, address holder) external onlyOwner {
         require(ownerOf(tokenId) == holder, "Not the holder");
         require(!checkedIn[tokenId], "Already checked in");
+        require(!cancelled[ticketOf[tokenId]], "Screening cancelled");
         checkedIn[tokenId] = true;
         emit CheckedIn(tokenId, holder);
     }
@@ -114,19 +152,27 @@ contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
     function startTime(uint256 typeId) public pure returns (uint256) {
         if (typeId == 1) return 1805540400; // 2027/03/20 19:00
         if (typeId == 2) return 1805608800; // 2027/03/21 14:00
-        return 1805626800; // 2027/03/21 19:00
+        if (typeId == 3) return 1805626800; // 2027/03/21 19:00
+        if (typeId == 4) return 1805695200; // 2027/03/22 14:00
+        if (typeId == 5) return 1805713200; // 2027/03/22 19:00
+        return 1805799600; // 2027/03/23 19:00
     }
 
-    /// 持有人退票：銷毀門票、釋出名額、退回實付金額
+    /// 持有人退票：開演前且未入場可退；場次取消則一律可退
     function refund(uint256 tokenId) external {
         require(ownerOf(tokenId) == msg.sender, "Not the holder");
-        require(!checkedIn[tokenId], "Already checked in");
         uint256 amount = paidPrice[tokenId];
         require(amount > 0, "Not refundable");
         uint256 typeId = ticketOf[tokenId];
-        require(block.timestamp < startTime(typeId), "Screening started");
+        if (cancelled[typeId]) {
+            reserved -= amount;
+        } else {
+            require(!checkedIn[tokenId], "Already checked in");
+            require(block.timestamp < startTime(typeId), "Screening started");
+        }
 
         paidPrice[tokenId] = 0;
+        revenueOf[typeId] -= amount;
         ticketTypes[typeId].sold--;
         _burn(tokenId);
         emit Refunded(tokenId, msg.sender, amount);
@@ -154,11 +200,11 @@ contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
         return ticketTypes[typeId].sold;
     }
 
-    /// 主辦方提領票款
+    /// 主辦方提領票款與會費（保留取消場次尚未退的票款）
     function withdraw() external onlyOwner {
         // 全部開演後才能提領，避免票款被領走而無法退票
         require(block.timestamp >= startTime(TYPE_COUNT), "Refund period");
-        (bool ok, ) = payable(owner()).call{value: address(this).balance}("");
+        (bool ok, ) = payable(owner()).call{value: address(this).balance - reserved}("");
         require(ok, "Withdraw failed");
     }
 

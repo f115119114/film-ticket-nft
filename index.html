@@ -12,6 +12,12 @@
   button:disabled{opacity:.45;cursor:default}
   dd{margin:0 0 .45rem;overflow-wrap:anywhere}
   .films{display:flex;flex-wrap:wrap;gap:1rem}
+  .film[hidden]{display:none}
+  select{font:inherit;padding:.4rem;margin-right:.5rem}
+  .qty{width:4rem;margin-right:.5rem}
+  section.admin{display:none}
+  body.show-admin section{display:none}
+  body.show-admin section.admin{display:block}
   .film{flex:1 1 15rem;min-width:0;border:1px solid #e6d8d0;border-radius:12px;padding:.8rem}
   input{font:inherit;padding:.5rem;width:8rem;border:1px solid #cbb;border-radius:8px;margin-right:.5rem}
   #result{font-weight:bold;overflow-wrap:anywhere}
@@ -23,45 +29,73 @@
 </style>
 </head>
 <body>
-<p>區塊鏈期末專題｜Ethereum Sepolia 測試網</p>
 <h1>校園影展數位門票</h1>
+<button id="adminBtn">主辦方後台</button>
 <section>
   <h2>購買門票</h2>
-  <p>選擇場次購票。可重複購買，每次一張（測試幣，另付 Gas）。</p>
+  <p>選擇場次購票。可重複購買，每次一張。</p>
   <button id="connect">連接 MetaMask</button>
-  <button id="join" disabled>免費加入會員</button>
-  <p>身分：<b id="role">尚未連接</b>（會員購票打 8 折；加入免費，只需付 Gas）</p>
+  <button id="join" disabled>加入會員（付費 0.003 ETH）</button>
+  <p>身分：<b id="role">尚未連接</b></p>
+  <p id="early">早鳥優惠：2027/02/28 前購票打 9 折（可與會員折扣併用）。</p>
   <p id="msg" role="status"></p>
   <div class="films">
   <div class="film">
     <img src="card1.png" alt="《晚風》門票">
     <h3>《晚風》</h3>
-    <p>2027/03/20 19:00｜自由入座<br>原價 0.001｜會員 <b>0.0008</b> Sepolia ETH<br>剩餘 <b id="left1">—</b> / 100 張</p>
+    <p>2027/03/20 19:00｜自由入座<br><span class="kind">票價</span> <b class="price">0.001</b> Sepolia ETH<span class="was"></span><br>剩餘 <b class="left" data-id="1">—</b> / 100 張</p>
+    <label>張數 <input class="qty" type="number" min="1" max="10" value="1"></label>
     <button class="buy" data-id="1" data-wei="0x38d7ea4c68000" data-max="100" disabled>購買這場</button>
     <p><a href="https://gateway.pinata.cloud/ipfs/bafkreigdck73i3q367xn3zkpknjn344s27xlaql7ucaccvyeh6z2uhjitu" target="_blank" rel="noreferrer">Metadata JSON</a>　<a href="https://gateway.pinata.cloud/ipfs/bafkreidy7btc745ew7hcm2ryyuti3wokl4j5g2j7w3kse4vsdy542sj5eq" target="_blank" rel="noreferrer">IPFS 圖片</a></p>
   </div>
   <div class="film">
     <img src="card2.png" alt="《海的那邊》門票">
     <h3>《海的那邊》</h3>
-    <p>2027/03/21 14:00｜自由入座<br>原價 0.0015｜會員 <b>0.0012</b> Sepolia ETH<br>剩餘 <b id="left2">—</b> / 80 張</p>
+    <p>2027/03/21 14:00｜自由入座<br><span class="kind">票價</span> <b class="price">0.0015</b> Sepolia ETH<span class="was"></span><br>剩餘 <b class="left" data-id="2">—</b> / 80 張</p>
+    <label>張數 <input class="qty" type="number" min="1" max="10" value="1"></label>
     <button class="buy" data-id="2" data-wei="0x5543df729c000" data-max="80" disabled>購買這場</button>
     <p><a href="https://gateway.pinata.cloud/ipfs/bafkreibm4tacrbj3p4fvhb7p26jgedkry4vfydglbfjqmxgdwpubvnknzi" target="_blank" rel="noreferrer">Metadata JSON</a>　<a href="https://gateway.pinata.cloud/ipfs/bafkreigdjioved2ds3cja6taid4hu2f2lbapa4xaeafygqgnr2yl4lsxba" target="_blank" rel="noreferrer">IPFS 圖片</a></p>
   </div>
   <div class="film">
     <img src="card3.png" alt="《午後練習曲》門票">
     <h3>《午後練習曲》</h3>
-    <p>2027/03/21 19:00｜自由入座<br>原價 0.002｜會員 <b>0.0016</b> Sepolia ETH<br>剩餘 <b id="left3">—</b> / 50 張</p>
+    <p>2027/03/21 19:00｜自由入座<br><span class="kind">票價</span> <b class="price">0.002</b> Sepolia ETH<span class="was"></span><br>剩餘 <b class="left" data-id="3">—</b> / 50 張</p>
+    <label>張數 <input class="qty" type="number" min="1" max="10" value="1"></label>
     <button class="buy" data-id="3" data-wei="0x71afd498d0000" data-max="50" disabled>購買這場</button>
     <p><a href="https://gateway.pinata.cloud/ipfs/bafkreiafoywgdajvvo4x6cnm3i2spazki34uungigzpgzrcuk7ormdiply" target="_blank" rel="noreferrer">Metadata JSON</a>　<a href="https://gateway.pinata.cloud/ipfs/bafkreidslyqut5adhjpsaeujzimvmw3yfa62faioxlwb5iz2bk2evwcohq" target="_blank" rel="noreferrer">IPFS 圖片</a></p>
+  </div>
+  <div class="film">
+    <img src="card4.png" alt="《紙飛機》門票">
+    <h3>《紙飛機》</h3>
+    <p>2027/03/22 14:00｜自由入座<br><span class="kind">票價</span> <b class="price">0.0012</b> Sepolia ETH<span class="was"></span><br>剩餘 <b class="left" data-id="4">—</b> / 60 張</p>
+    <label>張數 <input class="qty" type="number" min="1" max="10" value="1"></label>
+    <button class="buy" data-id="4" data-wei="0x44364c5bb0000" data-max="60" disabled>購買這場</button>
+    <p><a href="https://gateway.pinata.cloud/ipfs/bafkreiacxrmogzcl3zhangtedyu7y2z63bhxa2dlgntn2jqgfmklvia7cm" target="_blank" rel="noreferrer">Metadata JSON</a>　<a href="https://gateway.pinata.cloud/ipfs/bafkreic3hlygv74iqnjk6f54hwsxopbjd7uxmfpvej6t454va5no4oq5vq" target="_blank" rel="noreferrer">IPFS 圖片</a></p>
+  </div>
+  <div class="film">
+    <img src="card5.png" alt="《夜行列車》門票">
+    <h3>《夜行列車》</h3>
+    <p>2027/03/22 19:00｜自由入座<br><span class="kind">票價</span> <b class="price">0.0018</b> Sepolia ETH<span class="was"></span><br>剩餘 <b class="left" data-id="5">—</b> / 40 張</p>
+    <label>張數 <input class="qty" type="number" min="1" max="10" value="1"></label>
+    <button class="buy" data-id="5" data-wei="0x6651728988000" data-max="40" disabled>購買這場</button>
+    <p><a href="https://gateway.pinata.cloud/ipfs/bafkreibqnum3hrigtgiakozyj2rjrz4mdmrvzf6kfxjjagehelfexsvmga" target="_blank" rel="noreferrer">Metadata JSON</a>　<a href="https://gateway.pinata.cloud/ipfs/bafkreifxq4vbzfo7odsyhmooczrcskd3fbuc7nq7r4lv64utblob7psglm" target="_blank" rel="noreferrer">IPFS 圖片</a></p>
+  </div>
+  <div class="film vip" hidden>
+    <img src="card6.png" alt="《幕後花絮》會員限定門票">
+    <h3>《幕後花絮》<small>　會員限定</small></h3>
+    <p>2027/03/23 19:00｜自由入座<br><span class="kind">票價</span> <b class="price">0.0016</b> Sepolia ETH<span class="was"></span><br>剩餘 <b class="left" data-id="6">—</b> / 30 張</p>
+    <label>張數 <input class="qty" type="number" min="1" max="10" value="1"></label>
+    <button class="buy" data-id="6" data-wei="0x71afd498d0000" data-max="30" disabled>購買這場</button>
+    <p><a href="https://gateway.pinata.cloud/ipfs/bafkreifktyzygcmk2zg27oqewb4pue76dpowfxaebrg4rfrwevplgu5bim" target="_blank" rel="noreferrer">Metadata JSON</a>　<a href="https://gateway.pinata.cloud/ipfs/bafkreian6yqzpbjhrndnkiuqvxaep4o4dj3mszpkadvybyc3rn4xxxlu5q" target="_blank" rel="noreferrer">IPFS 圖片</a></p>
   </div>
   </div>
 </section>
 <section>
   <h2>我的票夾</h2>
-  <p>連接錢包後，列出你持有的門票。開演前、未入場的票可以退票，退回實付金額（Gas 不退）。</p>
+  <p>連接錢包後，列出你持有的門票。開演前、未入場的票可以退票，退回實付金額（Gas 不退）；場次取消時一律可退。會費不退。</p>
   <ul id="tickets"><li>尚未連接</li></ul>
 </section>
-<section>
+<section class="admin">
   <h2>驗票入場（主辦方）</h2>
   <p>輸入觀眾出示的票號。確認入場需用主辦方錢包，每張票只能入場一次。</p>
   <input id="ticketId" type="number" min="1" placeholder="票號">
@@ -72,11 +106,13 @@
   <button id="verify">核對入場碼</button>
   <p id="result" role="status"></p>
 </section>
-<section>
+<section class="admin">
   <h2>主辦方後台</h2>
   <p id="summary">讀取中…</p>
   <ul id="sales"></ul>
   <button id="reload">更新資料</button>
+  <p>取消場次（需主辦方錢包，取消後無法復原）：
+    <select id="cancelType"></select> <button id="cancelBtn">取消場次</button> <span id="cancelMsg"></span></p>
   <p>票款在最後一場開演後才能提領，確保開演前都能退票。</p>
 </section>
 <section>
@@ -92,7 +128,7 @@
 </section>
 <script>
 // 學生設定區
-const CONTRACT = "0x7C0C3f763B048da96a964285da4DA477a5289e29";
+const CONTRACT = "0xC605772d3528CD1EcF5c9e19e1C207D6c72dCFbF";
 const SEPOLIA = "0xaa36a7";
 const RPC = "https://ethereum-sepolia-rpc.publicnode.com";
 
@@ -117,18 +153,43 @@ let member = false;
 const word = a => a.slice(2).toLowerCase().padStart(64, "0");
 async function checkMember() {
   member = await read("0xa230c524" + word(account)) !== 0n;
-  el("role").textContent = member ? "會員（享 8 折）" : "非會員（原價）";
+  el("role").textContent = member ? "會員（付費）｜已享 8 折並解鎖會員限定場" : "非會員｜加入會員可享 8 折與限定場";
   el("join").disabled = member;
+  el("join").textContent = member ? "會員（付費）" : "加入會員（付費 0.003 ETH）";
+  document.querySelectorAll(".vip").forEach(x => x.hidden = !member);
+  showPrices();
 }
-const setBuy = on => buttons.forEach(b => b.disabled = !on || b.dataset.soldout === "1");
+const EARLY_END = 1803830399;
+// 與合約 priceFor 相同的算法
+function unitPrice(button, asMember) {
+  let p = BigInt(button.dataset.wei);
+  if (Date.now() / 1000 <= EARLY_END) p = p * 90n / 100n;
+  if (asMember) p = p * 80n / 100n;
+  return p;
+}
+function showPrices() {
+  const early = Date.now() / 1000 <= EARLY_END;
+  el("early").hidden = !early;
+  for (const b of buttons) {
+    const card = b.closest(".film");
+    card.querySelector(".kind").textContent = member ? "會員價" : "票價";
+    card.querySelector(".price").textContent = Number(unitPrice(b, member)) / 1e18;
+    card.querySelector(".was").textContent = member ? "（非會員 " + Number(unitPrice(b, false)) / 1e18 + "）" : "";
+  }
+}
+const setBuy = on => buttons.forEach(b => b.disabled = !on || b.dataset.soldout === "1" || b.dataset.cancelled === "1" || (b.dataset.id === "6" && !member));
 async function refresh() {
   if (!CONTRACT) return;
   for (const b of buttons) {
     const left = Number(b.dataset.max) - Number(await read("0x4fc7393b" + BigInt(b.dataset.id).toString(16).padStart(64, "0")));
-    el("left" + b.dataset.id).textContent = left;
+    document.querySelectorAll('.left[data-id="' + b.dataset.id + '"]').forEach(x => x.textContent = left);
     b.dataset.soldout = left > 0 ? "0" : "1";
+    const gone = await read("0xe050be57" + BigInt(b.dataset.id).toString(16).padStart(64, "0")) !== 0n;
+    b.dataset.cancelled = gone ? "1" : "0";
+    if (gone) { b.textContent = "本場已取消"; b.disabled = true; }
   }
 }
+showPrices();
 if (CONTRACT) {
   el("address").textContent = CONTRACT;
   el("contract").href = "https://sepolia.etherscan.io/address/" + CONTRACT;
@@ -167,7 +228,7 @@ el("join").onclick = async () => {
   setBuy(false);
   try {
     say("請在 MetaMask 確認加入會員…");
-    await send({data:"0xb688a363"});
+    await send({value:"0x" + (3000000000000000n).toString(16), data:"0xb688a363"});
     await checkMember();
     say("加入會員成功！之後購票打 8 折。");
   } catch (e) { say("沒有完成加入：" + e.message); el("join").disabled = false; }
@@ -178,10 +239,11 @@ for (const button of buttons) button.onclick = async () => {
   setBuy(false);
   try {
     await checkMember();
-    const price = BigInt(button.dataset.wei) * (member ? 80n : 100n) / 100n;
-    say("請在 MetaMask 確認付款…");
-    const hash = await send({value:"0x" + price.toString(16),
-      data:"0x67dd74ca" + BigInt(button.dataset.id).toString(16).padStart(64, "0")});
+    const quantity = Number(button.closest(".film").querySelector(".qty").value);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) throw new Error("張數請填 1 到 10。");
+    const total = unitPrice(button, member) * BigInt(quantity);
+    say("請在 MetaMask 確認付款…（" + quantity + " 張，" + Number(total) / 1e18 + " ETH）");
+    const hash = await send({value:"0x" + total.toString(16), data:"0x8627df46" + num(button.dataset.id) + num(quantity)});
     say("購票成功！目前持有 " + await owned() + " 張。交易雜湊：" + hash);
     const a = document.createElement("a");
     a.href = "https://sepolia.etherscan.io/tx/" + hash; a.target = "_blank"; a.rel = "noreferrer"; a.textContent = "　查看交易";
@@ -192,14 +254,15 @@ for (const button of buttons) button.onclick = async () => {
   finally { setBuy(true); }
 };
 // ===== 我的票夾與驗票 =====
-const FILMS = ["主辦方贈票", "《晚風》03/20 19:00", "《海的那邊》03/21 14:00", "《午後練習曲》03/21 19:00"];
+const FILMS = ["主辦方贈票", "《晚風》03/20 19:00", "《海的那邊》03/21 14:00", "《午後練習曲》03/21 19:00", "《紙飛機》03/22 14:00", "《夜行列車》03/22 19:00", "《幕後花絮》會員限定 03/23 19:00"];
 const num = n => BigInt(n).toString(16).padStart(64, "0");
 const toAddress = v => "0x" + v.toString(16).padStart(40, "0");
 async function ticket(id) {
   const holder = toAddress(await read("0x6352211e" + num(id)));
   const film = FILMS[Number(await read("0x8bba0958" + num(id)))];
   const used = await read("0x02086596" + num(id)) !== 0n;
-  return {id, holder, film, used};
+  const gone = await read("0xe050be57" + num(await read("0x8bba0958" + num(id)))) !== 0n;
+  return {id, holder, film, used, gone};
 }
 async function wallet() {
   if (!account) return;
@@ -212,8 +275,8 @@ async function wallet() {
     try { t = await ticket(id); } catch (e) { if (/nonexistent|revert/i.test(e.message)) continue; throw e; }  // 已退票的票號不存在
     if (t.holder === account.toLowerCase()) {
       const li = document.createElement("li");
-      li.textContent = "票號 " + id + "｜" + t.film + "｜" + (t.used ? "已入場" : "未使用");
-      if (!t.used) {
+      li.textContent = "票號 " + id + "｜" + t.film + "｜" + (t.gone ? "場次取消，可退款" : t.used ? "已入場" : "未使用");
+      if (!t.used || t.gone) {
         const b = document.createElement("button");
         b.textContent = "退票";
         b.style.marginLeft = ".6rem";
@@ -227,7 +290,7 @@ async function wallet() {
           try { box.value = await entryCode(id); box.hidden = false; box.select(); }
           catch (e) { say("沒有產生入場碼：" + e.message); }
         };
-        li.append(code, box);
+        if (!t.gone) li.append(code, box);
       }
       const qr = qrCanvas(SITE + "?t=" + id);
       qr.style.display = "block";
@@ -258,10 +321,10 @@ el("lookup").onclick = async () => {
   if (!Number.isInteger(id) || id < 1) return el("result").textContent = "請輸入票號。";
   try {
     const t = await ticket(id);
-    el("result").textContent = "票號 " + id + "｜" + t.film + "｜持有人 " + t.holder + "｜" + (t.used ? "已入場，不可再次使用" : "未使用");
+    el("result").textContent = "票號 " + id + "｜" + t.film + "｜持有人 " + t.holder + "｜" + (t.gone ? "場次已取消" : t.used ? "已入場，不可再次使用" : "未使用");
     const organizer = toAddress(await read("0x8da5cb5b"));
-    if (!t.used && account.toLowerCase() === organizer) { found = t; el("checkin").disabled = false; }
-    else if (!t.used) el("result").textContent += "（要連接主辦方錢包才能確認入場）";
+    if (!t.used && !t.gone && account.toLowerCase() === organizer) { found = t; el("checkin").disabled = false; }
+    else if (!t.used && !t.gone) el("result").textContent += "（要連接主辦方錢包才能確認入場）";
   } catch (e) { el("result").textContent = "查不到這個票號。"; }
 };
 el("ticketId").oninput = () => { found = null; el("checkin").disabled = true; };
@@ -386,6 +449,7 @@ el("verify").onclick = async () => {
   if (!CONTRACT) return;
   try {
     const t = await verifyCode(el("code").value);
+    if (t.gone) return el("result").textContent = "票號 " + t.id + " 的場次已取消。";
     if (t.used) return el("result").textContent = "票號 " + t.id + " 已入場，不可再次使用。";
     const organizer = toAddress(await read("0x8da5cb5b"));
     el("result").textContent = "簽章正確：票號 " + t.id + "｜" + t.film + "｜持票人本人。";
@@ -394,9 +458,32 @@ el("verify").onclick = async () => {
   } catch (e) { el("result").textContent = e.message; }
 };
 if (CONTRACT) el("reload").onclick();
+FILMS.slice(1).forEach((name, i) => el("cancelType").add(new Option(name, i + 1)));
+el("cancelBtn").onclick = async () => {
+  const note = el("cancelMsg");
+  try {
+    if (!account) return note.textContent = "請先連接主辦方錢包。";
+    if (account.toLowerCase() !== toAddress(await read("0x8da5cb5b"))) return note.textContent = "只有主辦方可以取消場次。";
+    const id = el("cancelType").value;
+    if (!confirm("確定要取消 " + FILMS[id] + " 嗎？此動作無法復原。")) return;
+    note.textContent = "請在 MetaMask 確認…";
+    await send({data:"0xa21fde12" + num(id)});
+    note.textContent = "已取消 " + FILMS[id] + "，持票人可到票夾退款。";
+    say("");
+    await refresh(); await wallet(); await dashboard();
+  } catch (e) { note.textContent = "沒有完成：" + e.message; }
+};
 // 掃描 QR Code 開啟時，自動帶入票號
+// 主頁與主辦方後台切換
+function showAdmin(on) {
+  document.body.classList.toggle("show-admin", on);
+  el("adminBtn").textContent = on ? "返回主頁" : "主辦方後台";
+  if (on && CONTRACT) el("reload").onclick();
+  window.scrollTo(0, 0);
+}
+el("adminBtn").onclick = () => showAdmin(!document.body.classList.contains("show-admin"));
 const scanned = new URLSearchParams(location.search).get("t");
-if (scanned && /^\d+$/.test(scanned)) { el("ticketId").value = scanned; }
+if (scanned && /^\d+$/.test(scanned)) { el("ticketId").value = scanned; showAdmin(true); }
 </script>
 </body>
 </html>
