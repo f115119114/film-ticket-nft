@@ -5,6 +5,10 @@ import {ERC721} from
     "@openzeppelin/contracts@5.4.0/token/ERC721/ERC721.sol";
 import {ERC721URIStorage} from
 "@openzeppelin/contracts@5.4.0/token/ERC721/extensions/ERC721URIStorage.sol";
+import {ECDSA} from
+    "@openzeppelin/contracts@5.4.0/utils/cryptography/ECDSA.sol";
+import {MessageHashUtils} from
+    "@openzeppelin/contracts@5.4.0/utils/cryptography/MessageHashUtils.sol";
 import {Ownable} from
     "@openzeppelin/contracts@5.4.0/access/Ownable.sol";
 
@@ -128,6 +132,22 @@ contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
         emit Refunded(tokenId, msg.sender, amount);
         (bool ok, ) = payable(msg.sender).call{value: amount}("");
         require(ok, "Refund failed");
+    }
+
+    /// 限制轉售：只允許鑄造與退票銷毀，不能轉給別人
+    function _update(address to, uint256 tokenId, address auth)
+        internal override returns (address)
+    {
+        address from = _ownerOf(tokenId);
+        require(from == address(0) || to == address(0), "Transfer disabled");
+        return super._update(to, tokenId, auth);
+    }
+
+    /// 簽章驗票：回傳簽下這段入場訊息的地址（唯讀，不花 Gas）
+    function signerOf(string calldata message, bytes calldata signature)
+        external pure returns (address)
+    {
+        return ECDSA.recover(MessageHashUtils.toEthSignedMessageHash(bytes(message)), signature);
     }
 
     function soldOf(uint256 typeId) external view returns (uint256) {

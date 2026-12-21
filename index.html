@@ -15,6 +15,9 @@
   .film{flex:1 1 15rem;min-width:0;border:1px solid #e6d8d0;border-radius:12px;padding:.8rem}
   input{font:inherit;padding:.5rem;width:8rem;border:1px solid #cbb;border-radius:8px;margin-right:.5rem}
   #result{font-weight:bold;overflow-wrap:anywhere}
+  textarea{display:block;width:100%;box-sizing:border-box;margin:.4rem 0;font:12px monospace}
+  textarea[hidden]{display:none}
+  li button{margin:0 .4rem .4rem .4rem}
   #msg{font-weight:bold;overflow-wrap:anywhere}
   a{color:#7a2444}
 </style>
@@ -64,13 +67,23 @@
   <input id="ticketId" type="number" min="1" placeholder="票號">
   <button id="lookup">查詢</button>
   <button id="checkin" disabled>確認入場</button>
+  <p>簽章驗票：貼上觀眾產生的入場碼，確認是持票人本人（5 分鐘內有效）。</p>
+  <textarea id="code" rows="3" placeholder="入場碼"></textarea>
+  <button id="verify">核對入場碼</button>
   <p id="result" role="status"></p>
+</section>
+<section>
+  <h2>主辦方後台</h2>
+  <p id="summary">讀取中…</p>
+  <ul id="sales"></ul>
+  <button id="reload">更新資料</button>
+  <p>票款在最後一場開演後才能提領，確保開演前都能退票。</p>
 </section>
 <section>
   <h2>商業情境與權益</h2>
   <dl><dt>發行者</dt><dd>校園影展主辦方（課堂情境）</dd>
       <dt>使用對象</dt><dd>影展觀眾與入口驗票人員</dd>
-      <dt>持有人權益</dt><dd>所購場次一席入場資格</dd></dl>
+      <dt>持有人權益</dt><dd>所購場次一席入場資格（門票不可轉讓，可於開演前退票）</dd></dl>
 </section>
 <section>
   <h2>查驗</h2>
@@ -79,7 +92,7 @@
 </section>
 <script>
 // 學生設定區
-const CONTRACT = "0x1fFcE523Cb53a824164749E402d0c43D6446e0ac";
+const CONTRACT = "0x7C0C3f763B048da96a964285da4DA477a5289e29";
 const SEPOLIA = "0xaa36a7";
 const RPC = "https://ethereum-sepolia-rpc.publicnode.com";
 
@@ -206,7 +219,19 @@ async function wallet() {
         b.style.marginLeft = ".6rem";
         b.onclick = () => refundTicket(id, b);
         li.append(b);
+        const code = document.createElement("button");
+        code.textContent = "產生入場碼";
+        const box = document.createElement("textarea");
+        box.readOnly = true; box.hidden = true; box.rows = 3;
+        code.onclick = async () => {
+          try { box.value = await entryCode(id); box.hidden = false; box.select(); }
+          catch (e) { say("沒有產生入場碼：" + e.message); }
+        };
+        li.append(code, box);
       }
+      const qr = qrCanvas(SITE + "?t=" + id);
+      qr.style.display = "block";
+      li.append(qr);
       items.push(li);
     }
   }
@@ -251,6 +276,127 @@ el("checkin").onclick = async () => {
     await wallet();
   } catch (e) { el("result").textContent = "驗票沒有完成：" + e.message; }
 };
+// ===== 門票 QR Code（版本 3、容錯 L，自行產生，不用第三方程式庫） =====
+function qrMatrix(text) {
+  const bytes = [...new TextEncoder().encode(text)];
+  if (bytes.length > 53) throw new Error("QR 內容過長");
+  const bits = [];
+  const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+  put(4, 4); put(bytes.length, 8); bytes.forEach(b => put(b, 8));
+  put(0, Math.min(4, 440 - bits.length));
+  while (bits.length % 8) bits.push(0);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+  for (let p = 0; data.length < 55; p++) data.push(p % 2 ? 17 : 236);
+  const mul = (a, b) => { let r = 0; for (; b; b >>= 1) { if (b & 1) r ^= a; a <<= 1; if (a & 256) a ^= 285; } return r; };
+  let gen = [1], root = 1;
+  for (let i = 0; i < 15; i++) {
+    const next = [...gen, 0];
+    for (let j = 0; j < gen.length; j++) next[j + 1] ^= mul(gen[j], root);
+    gen = next; root = mul(root, 2);
+  }
+  const rest = [...data, ...Array(15).fill(0)];
+  for (let i = 0; i < 55; i++) { const f = rest[i]; if (f) gen.forEach((g, j) => rest[i + j] ^= mul(g, f)); }
+  const all = [...data, ...rest.slice(55)];
+  const N = 29, m = Array.from({length:N}, () => Array(N).fill(null));
+  const set = (r, c, v) => { if (r >= 0 && c >= 0 && r < N && c < N) m[r][c] = v ? 1 : 0; };
+  for (const [R, C] of [[0, 0], [0, N - 7], [N - 7, 0]])
+    for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++)
+      set(R + r, C + c, r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r % 6 === 0 || c % 6 === 0 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)));
+  for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) set(22 + r, 22 + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
+  for (let i = 8; i < N - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  // 格式資訊：容錯 L、遮罩 0
+  const F = 0x77c4, bit = i => (F >>> i) & 1;
+  for (let i = 0; i <= 5; i++) set(i, 8, bit(i));
+  set(7, 8, bit(6)); set(8, 8, bit(7)); set(8, 7, bit(8));
+  for (let i = 9; i < 15; i++) set(8, 14 - i, bit(i));
+  for (let i = 0; i < 8; i++) set(8, N - 1 - i, bit(i));
+  for (let i = 8; i < 15; i++) set(N - 15 + i, 8, bit(i));
+  set(N - 8, 8, 1);
+  const stream = all.flatMap(b => [7, 6, 5, 4, 3, 2, 1, 0].map(i => (b >>> i) & 1));
+  let k = 0, up = true;
+  for (let c = N - 1; c > 0; c -= 2) {
+    if (c === 6) c = 5;
+    for (let i = 0; i < N; i++) {
+      const r = up ? N - 1 - i : i;
+      for (const x of [c, c - 1]) if (m[r][x] === null) m[r][x] = (stream[k++] || 0) ^ ((r + x) % 2 === 0 ? 1 : 0);
+    }
+    up = !up;
+  }
+  return m;
+}
+function qrCanvas(text) {
+  const m = qrMatrix(text), s = 4, q = 4;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = (m.length + q * 2) * s;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = "#000";
+  m.forEach((row, r) => row.forEach((v, c) => { if (v) g.fillRect((c + q) * s, (r + q) * s, s, s); }));
+  return cv;
+}
+const SITE = "https://f115119114.github.io/film-ticket-nft/";
+
+// ===== 簽章驗票：觀眾產生入場碼（簽署訊息，不花 Gas） =====
+const hex = text => "0x" + [...new TextEncoder().encode(text)].map(b => b.toString(16).padStart(2, "0")).join("");
+const entryMessage = (id, time) => "校園影展入場 合約 " + CONTRACT.toLowerCase() + " 票號 " + id + " 時間 " + time;
+async function entryCode(id) {
+  const time = Math.floor(Date.now() / 1000);
+  const sig = await ethereum.request({method:"personal_sign", params:[hex(entryMessage(id, time)), account]});
+  return id + ":" + time + ":" + sig;
+}
+// 呼叫合約 signerOf(string,bytes) 還原簽署者
+async function signerOf(message, sig) {
+  const pad = h => h + "0".repeat((64 - h.length % 64) % 64);
+  const msg = hex(message).slice(2), s = sig.slice(2);
+  const tail1 = num(msg.length / 2) + pad(msg);
+  const data = "0x4f262ae1" + num(64) + num(64 + tail1.length / 2) + tail1 + num(s.length / 2) + pad(s);
+  return toAddress(await read(data));
+}
+async function verifyCode(code) {
+  const m = /^(\d+):(\d+):(0x[0-9a-fA-F]{130})$/.exec(code.trim());
+  if (!m) throw new Error("入場碼格式不正確。");
+  const [, id, time, sig] = m;
+  if (Math.abs(Date.now() / 1000 - Number(time)) > 300) throw new Error("入場碼已超過 5 分鐘，請觀眾重新產生。");
+  const t = await ticket(Number(id));
+  if ((await signerOf(entryMessage(id, time), sig)) !== t.holder) throw new Error("簽章不是持票人本人。");
+  return t;
+}
+
+// ===== 主辦方後台（唯讀，不花 Gas） =====
+async function dashboard() {
+  const rows = el("sales");
+  rows.textContent = "";
+  let sold = 0;
+  for (const b of buttons) {
+    const n = Number(await read("0x4fc7393b" + num(b.dataset.id)));
+    sold += n;
+    const li = document.createElement("li");
+    li.textContent = FILMS[Number(b.dataset.id)] + "｜售出 " + n + " / " + b.dataset.max + " 張";
+    rows.append(li);
+  }
+  const res = await fetch(RPC, {method:"POST", headers:{"content-type":"application/json"},
+    body: JSON.stringify({jsonrpc:"2.0", id:1, method:"eth_getBalance", params:[CONTRACT, "latest"]})});
+  const wei = BigInt((await res.json()).result);
+  el("summary").textContent = "合計售出 " + sold + " 張｜合約內票款 " + Number(wei) / 1e18 + " Sepolia ETH｜會員 " + await read("0x11aee380") + " 人";
+}
+el("reload").onclick = () => CONTRACT && dashboard().catch(() => el("summary").textContent = "讀取失敗，請稍後再試。");
+el("verify").onclick = async () => {
+  found = null;
+  el("checkin").disabled = true;
+  if (!CONTRACT) return;
+  try {
+    const t = await verifyCode(el("code").value);
+    if (t.used) return el("result").textContent = "票號 " + t.id + " 已入場，不可再次使用。";
+    const organizer = toAddress(await read("0x8da5cb5b"));
+    el("result").textContent = "簽章正確：票號 " + t.id + "｜" + t.film + "｜持票人本人。";
+    if (account.toLowerCase() === organizer) { found = t; el("checkin").disabled = false; }
+    else el("result").textContent += "（要連接主辦方錢包才能確認入場）";
+  } catch (e) { el("result").textContent = e.message; }
+};
+if (CONTRACT) el("reload").onclick();
+// 掃描 QR Code 開啟時，自動帶入票號
+const scanned = new URLSearchParams(location.search).get("t");
+if (scanned && /^\d+$/.test(scanned)) { el("ticketId").value = scanned; }
 </script>
 </body>
 </html>
