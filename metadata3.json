@@ -1,0 +1,15 @@
+{
+  "name": "校園影展數位門票《午後練習曲》",
+  "description": "《午後練習曲》放映場 2027/03/21 19:00，自由入座，限一人入場。課堂測試用途。",
+  "image": "ipfs://bafkreidslyqut5adhjpsaeujzimvmw3yfa62faioxlwb5iz2bk2evwcohq",
+  "attributes": [
+    {
+      "trait_type": "Screening",
+      "value": "午後練習曲 2027/03/21 19:00"
+    },
+    {
+      "trait_type": "Seat",
+      "value": "自由入座"
+    }
+  ]
+}

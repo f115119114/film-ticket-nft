@@ -1,0 +1,15 @@
+{
+  "name": "校園影展數位門票《晚風》",
+  "description": "《晚風》放映場 2027/03/20 19:00，自由入座，限一人入場。課堂測試用途。",
+  "image": "ipfs://bafkreidy7btc745ew7hcm2ryyuti3wokl4j5g2j7w3kse4vsdy542sj5eq",
+  "attributes": [
+    {
+      "trait_type": "Screening",
+      "value": "晚風 2027-03-20 19:00"
+    },
+    {
+      "trait_type": "Seat",
+      "value": "自由入座"
+    }
+  ]
+}

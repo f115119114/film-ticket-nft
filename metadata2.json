@@ -1,0 +1,15 @@
+{
+  "name": "校園影展數位門票《海的那邊》",
+  "description": "《海的那邊》放映場 2027/03/21 14:00，自由入座，限一人入場。課堂測試用途。",
+  "image": "ipfs://bafkreigdjioved2ds3cja6taid4hu2f2lbapa4xaeafygqgnr2yl4lsxba",
+  "attributes": [
+    {
+      "trait_type": "Screening",
+      "value": "海的那邊 2027/03/21 14:00"
+    },
+    {
+      "trait_type": "Seat",
+      "value": "自由入座"
+    }
+  ]
+}
