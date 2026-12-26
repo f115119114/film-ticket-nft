@@ -211,12 +211,32 @@ el("connect").onclick = async () => {
   try {
     [account] = await ethereum.request({method:"eth_requestAccounts"});
     await ethereum.request({method:"wallet_switchEthereumChain", params:[{chainId:SEPOLIA}]});
-    await checkMember();
-    setBuy(true);
-    say("已連接 " + account + "。這個錢包持有 " + await owned() + " 張，可以購買。");
-    await wallet();
+    await connected();
   } catch (e) { say("連接失敗：" + e.message); }
 };
+
+async function connected() {
+  await checkMember();
+  await refresh();
+  setBuy(true);
+  say("已連接 " + account + "。這個錢包持有 " + await owned() + " 張，可以購買。");
+  await wallet();
+}
+
+// 重新整理後自動恢復連線：eth_accounts 只讀取已授權的帳戶，不會跳出視窗
+async function restore() {
+  if (!CONTRACT || !window.ethereum) return;
+  const [a] = await ethereum.request({method:"eth_accounts"});
+  if (!a || await ethereum.request({method:"eth_chainId"}) !== SEPOLIA) return;
+  account = a;
+  await connected();
+}
+
+// 在 MetaMask 切換帳戶或網路時重新載入頁面
+if (window.ethereum && ethereum.on) {
+  ethereum.on("accountsChanged", () => location.reload());
+  ethereum.on("chainChanged", () => location.reload());
+}
 
 // 送出交易並等待上鏈
 async function send(tx) {
@@ -506,6 +526,7 @@ function showAdmin(on) {
 el("adminBtn").onclick = () => showAdmin(!document.body.classList.contains("show-admin"));
 const scanned = new URLSearchParams(location.search).get("t");
 if (scanned && /^\d+$/.test(scanned)) { el("ticketId").value = scanned; showAdmin(true); }
+restore().catch(e => say("自動連接失敗，請按「連接 MetaMask」：" + e.message));
 </script>
 </body>
 </html>
