@@ -25,7 +25,7 @@ contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
     }
     mapping(uint256 => TicketType) public ticketTypes;
     uint256 public constant TYPE_COUNT = 6;
-    uint256 public constant MEMBER_ONLY_TYPE = 6;
+    uint256 public constant FIRST_MEMBER_ONLY_TYPE = 5; // 第 5、6 場限會員
 
     /// 早鳥、一次多張、取消場次
     uint256 public constant MEMBERSHIP_FEE = 0.003 ether;
@@ -42,6 +42,7 @@ contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
     mapping(address => bool) public isMember;
     uint256 public memberCount;
     event MemberJoined(address indexed member);
+    event MemberLeft(address indexed member);
 
     /// 驗票：記錄每張票屬於哪一場、是否已入場
     mapping(uint256 => uint256) public ticketOf;
@@ -69,7 +70,7 @@ contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
         ticketTypes[4] = TicketType(0.0012 ether, 60, 0,
             "ipfs://bafkreiacxrmogzcl3zhangtedyu7y2z63bhxa2dlgntn2jqgfmklvia7cm");
         ticketTypes[5] = TicketType(0.0018 ether, 40, 0,
-            "ipfs://bafkreibqnum3hrigtgiakozyj2rjrz4mdmrvzf6kfxjjagehelfexsvmga");
+            "ipfs://bafkreie53dlobcnldvxq2ti6l7qdsyrtfrbbkj2dxcfqiapklcihvmviji");
         ticketTypes[6] = TicketType(0.002 ether, 30, 0,
             "ipfs://bafkreifktyzygcmk2zg27oqewb4pue76dpowfxaebrg4rfrwevplgu5bim");
     }
@@ -97,6 +98,14 @@ contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
         emit MemberJoined(msg.sender);
     }
 
+    /// 取消會員：恢復原價、不能再買限定場；會費不退，已買的票仍有效
+    function leaveMembership() external {
+        require(isMember[msg.sender], "Not a member");
+        isMember[msg.sender] = false;
+        memberCount--;
+        emit MemberLeft(msg.sender);
+    }
+
     /// 單張應付金額：早鳥 9 折，會員 8 折，可同時適用
     function priceFor(address buyer, uint256 typeId) public view returns (uint256) {
         uint256 price = ticketTypes[typeId].price;
@@ -110,7 +119,7 @@ contract IPFSBusinessNFT is ERC721URIStorage, Ownable {
         require(typeId >= 1 && typeId <= TYPE_COUNT, "Unknown screening");
         require(quantity >= 1 && quantity <= MAX_PER_TX, "Bad quantity");
         require(!cancelled[typeId], "Screening cancelled");
-        require(typeId != MEMBER_ONLY_TYPE || isMember[msg.sender], "Members only");
+        require(typeId < FIRST_MEMBER_ONLY_TYPE || isMember[msg.sender], "Members only");
         require(block.timestamp < startTime(typeId), "Screening started");
         uint256 unit = priceFor(msg.sender, typeId);
         require(msg.value == unit * quantity, "Wrong ticket price");

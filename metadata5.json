@@ -1,15 +1,15 @@
 {
-  "name": "校園影展數位門票《夜行列車》",
-  "description": "《夜行列車》放映場 2027/03/22 19:00，自由入座，限一人入場。課堂測試用途。",
-  "image": "ipfs://bafkreifxq4vbzfo7odsyhmooczrcskd3fbuc7nq7r4lv64utblob7psglm",
+  "name": "校園影展數位門票《夜行列車》會員限定",
+  "description": "《夜行列車》放映場 2027/03/22 19:00，會員限定，自由入座，限一人入場。課堂測試用途。",
+  "image": "ipfs://bafkreig2ecaukyr3kzz2mjnqmhkcjikbmyj7fcfwctd2uxknkiohrjgqxu",
   "attributes": [
     {
       "trait_type": "Screening",
       "value": "夜行列車 2027/03/22 19:00"
     },
     {
-      "trait_type": "Seat",
-      "value": "自由入座"
+      "trait_type": "Access",
+      "value": "會員限定"
     }
   ]
 }
